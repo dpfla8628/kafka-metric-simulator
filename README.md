@@ -6,19 +6,29 @@
 ```
 gradle clean build jar
 ```
-
-    
-#### application.properties
-- topic : kafka producer 하고자하는 토픽명
-- tcore_id : 공백 구분 없이 ","로 작성한다. 해당 id로 json 파일 내 tcore_id가 업데이트 된다.
-- scheduled_cron: 스케줄링 하고자하는 시간 ex) 600000 : 1시간
-- file_path: json파일이 위치하는 파일 위치 ex) /Data/conf
   
+#### 실행
+```
+gradle run
+```
 
 #### 배포 명령어
 ```
 java -jar springboot-kafka-producer-0.0.1.jar --spring.config.location=[application.properties 파일 위치]
 ```
+
+
+#### application.properties
+- **server.port** : 서버의 포트
+- spring.output.ansi.enabled: always로 설정하면 콘솔에서 뜨는 로그에 색이 입혀진다.
+- **bootstrap-servers**: kafka 서버 및 포트 정보 ex) tcore-worker01:9092
+- **topic** : kafka producer 하고자하는 토픽명
+- **tcore_id** : 공백 구분 없이 ","로 작성한다. 해당 id로 json 파일 내 tcore_id가 업데이트 된다.
+- **scheduled_cron**: 스케줄링 하고자하는 시간 ex) 600000 : 1시간
+- **file_path**: json파일이 위치하는 파일 위치 ex) /Data/conf
+  
+
+
 ---
 
 ##### 시뮬레이터의 역할 및 작동 순서   

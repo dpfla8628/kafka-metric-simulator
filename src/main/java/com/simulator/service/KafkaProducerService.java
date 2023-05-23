@@ -44,7 +44,7 @@ public class KafkaProducerService {
     @Value("${detail_scheduled_cron}")
     private long detail_scheduled_cron;
 
-    @Scheduled(initialDelay = 0, fixedDelayString = "${scheduled_cron}") // 60000 : 60초
+    @Scheduled(initialDelay = 0, fixedRateString = "${scheduled_cron}") // 60000 : 60초
     public void produceMessage() {
 
         // 현재 timestamp

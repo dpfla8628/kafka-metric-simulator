@@ -30,6 +30,7 @@ java -jar springboot-kafka-producer-0.0.1.jar --spring.config.location=[applicat
 - **tcore_id** : 공백 구분 없이 ","로 작성한다. 해당 id로 json 파일 내 tcore_id가 업데이트 된다.
 - **scheduled_cron**: 스케줄링 하고자하는 시간 ex) 600000 : 1시간
 - **file_path**: json파일이 위치하는 파일 위치 ex) /Data/conf
+- **detail_scheduled_cron**: 로직 진행 시 한번에 input 되어 성능 상 문제가 발생하는 경우를 대비하여 tcore_id별 sleep 설정 ex) /Data/conf
   
 
 

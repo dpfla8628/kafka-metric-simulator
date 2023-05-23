@@ -41,6 +41,9 @@ public class KafkaProducerService {
     @Value("${file_path}")
     private String file_path;
 
+    @Value("${detail_scheduled_cron}")
+    private long detail_scheduled_cron;
+
     @Scheduled(initialDelay = 0, fixedDelayString = "${scheduled_cron}") // 60000 : 60초
     public void produceMessage() {
 
@@ -78,33 +81,39 @@ public class KafkaProducerService {
         log.info("Produce Message - BEGIN");
         // tcore_id 개수만큼 반복
         for(int i = 0; i < tcoreIdList.size(); i++) {
-            // conf안에 있는 json파일 개수만큼 반복
-            for(int j = 0; j < jsonList.size(); j++) {
-                HashMap<String,Object> obj = (HashMap<String, Object>) jsonList.get(j).get("tags");
-                // tcore_id와 timestamp 값을 변경해준다
-                if (obj != null && obj.get("tcore_id") != null) {
-                    obj.put("tcore_id", tcoreIdList.get(i));
-                    jsonList.get(j).put("tags", obj);
+            try {
+                Thread.sleep(detail_scheduled_cron);
+                for(int j = 0; j < jsonList.size(); j++) {
+                    HashMap<String,Object> obj = (HashMap<String, Object>) jsonList.get(j).get("tags");
+                    // tcore_id와 timestamp 값을 변경해준다
+                    if (obj != null && obj.get("tcore_id") != null) {
+                        obj.put("tcore_id", tcoreIdList.get(i));
+                        jsonList.get(j).put("tags", obj);
+                    }
+                    if (jsonList.get(j).get("timestamp") != null){jsonList.get(j).put("timestamp", time);}
+    
+                    String message = jsonList.get(j).toJSONString();
+                    // 원하는 topic으로 msg를 kafka producer
+                    // 여기서 topic은 application.properties에서 설정 가능
+                    ListenableFuture<SendResult<String, String>> listenableFuture = kafkaTemplate.send(topic, message);
+                    listenableFuture.addCallback(new ListenableFutureCallback<Object>() {
+                        @Override
+                        public void onFailure(Throwable ex) {
+                            log.error("ERROR Kafka error happend", ex);
+                        }
+            
+                        @Override
+                        public void onSuccess(Object result) {
+                            log.info("SUCCESS!! This is the reulst: {}", result);
+                        }
+                    });
+            
                 }
-                if (jsonList.get(j).get("timestamp") != null){jsonList.get(j).put("timestamp", time);}
-
-                String message = jsonList.get(j).toJSONString();
-                // 원하는 topic으로 msg를 kafka producer
-                // 여기서 topic은 application.properties에서 설정 가능
-                ListenableFuture<SendResult<String, String>> listenableFuture = kafkaTemplate.send(topic, message);
-                listenableFuture.addCallback(new ListenableFutureCallback<Object>() {
-                    @Override
-                    public void onFailure(Throwable ex) {
-                        log.error("ERROR Kafka error happend", ex);
-                    }
-        
-                    @Override
-                    public void onSuccess(Object result) {
-                        log.info("SUCCESS!! This is the reulst: {}", result);
-                    }
-                });
-        
-            }
+            } catch (InterruptedException e) {
+                // TODO Auto-generated catch block
+                e.printStackTrace();
+            } 
+            // conf안에 있는 json파일 개수만큼 반복
         }
         log.info("Produce Message - END");
     }

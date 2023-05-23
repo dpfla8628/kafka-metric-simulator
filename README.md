@@ -59,11 +59,11 @@ conf안에 json 파일 개수 : 2개 (test1.json, test2.json)
 {"fields":{"load1":55,"load15":55,"load5":55,"n_cpus":55,"n_users":55},"name":"system","tags":{"host":"OT3","send_time":"1676523176927","tcore_id":"1037129"},"timestamp":1676523176000}
 
 ##### application.properties 파일 예시 (/conf/*.json)
-server.port=10001
-spring.output.ansi.enabled: always
-bootstrap-servers=tcore-worker01:9092
-topic: numeric
-tcore_id: 1045823,1045850,1045821,1044638,1045822,1045820,1036575,1036578,1036581,1036587,1036677,1036920,...
-scheduled_cron: 600000 (10분)
-detail_scheduled_cron: 3000 (3초)
-file_path: /Users/yerimlee/Desktop/conf
+server.port=10001    
+spring.output.ansi.enabled: always     
+bootstrap-servers=tcore-worker01:9092    
+topic: numeric    
+tcore_id: 1045823,1045850,1045821,1044638,1045822,1045820,1036575,1036578,1036581,1036587,1036677,1036920,...    
+scheduled_cron: 600000 (10분)    
+detail_scheduled_cron: 3000 (3초)    
+file_path: /Users/yerimlee/Desktop/conf    

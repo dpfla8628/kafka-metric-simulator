@@ -44,14 +44,23 @@ public class KafkaProducerService {
     @Value("${file_path}")
     private String file_path;
 
+    @Value("${execution_duration}")
+    private int execution_duration;
+
     @Value("${detail_scheduled_cron}")
-    private long detail_scheduled_cron;
+    private int detail_scheduled_cron;
 
     @Value("${datetime_duration:null}")
     private String datetimeDuration;
 
     @Value("${app.send-msg-count:-1}")
     private int messageCount;
+
+    @Scheduled(fixedDelayString = "${execution_duration}000")
+    public void shutdownApplication() {
+        log.info("Shutdown delay expired, terminating application! (execution_duration : "+execution_duration+")");
+        System.exit(0);
+    }
 
     @Scheduled(initialDelay = 0, fixedRateString = "${scheduled_cron}") // 60000 : 60초
     public void produceMessage() {
@@ -66,7 +75,7 @@ public class KafkaProducerService {
                 LocalDateTime endTime = LocalDateTime.parse(timeRange[1], formatter);
     
                 if (currentDatetime.isBefore(startTime) || currentDatetime.isAfter(endTime)) {
-                    log.info("Datetime duration expired, terminating application! (datetime_duration)");
+                    log.info("Datetime duration expired, terminating application! (datetime_duration : "+datetimeDuration+")");
                     System.exit(0);
                 }
             } catch (DateTimeParseException e) {
@@ -127,7 +136,7 @@ public class KafkaProducerService {
                     if (messageCount > -1 ) {
                         count++;
                         if (count >= messageCount) {
-                            log.info("Maximum number of messages sent has been exceeded, terminating application! (app.send-msg-count)");
+                            log.info("Maximum number of messages sent has been exceeded, terminating application! (app.send-msg-count : "+messageCount+")");
                             System.exit(0);
                         }
                     }

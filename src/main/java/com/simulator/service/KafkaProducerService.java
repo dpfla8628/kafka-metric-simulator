@@ -20,6 +20,9 @@ import java.util.List;
 
 import java.io.FileReader;
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
@@ -44,8 +47,32 @@ public class KafkaProducerService {
     @Value("${detail_scheduled_cron}")
     private long detail_scheduled_cron;
 
+    @Value("${datetime_duration:null}")
+    private String datetimeDuration;
+
+    @Value("${app.send-msg-count:-1}")
+    private int messageCount;
+
     @Scheduled(initialDelay = 0, fixedRateString = "${scheduled_cron}") // 60000 : 60초
     public void produceMessage() {
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
+        LocalDateTime currentDatetime = LocalDateTime.now();
+        
+        if (datetimeDuration != null) {
+            try {
+                String[] timeRange = datetimeDuration.split(",");
+                LocalDateTime startTime = LocalDateTime.parse(timeRange[0], formatter);
+                LocalDateTime endTime = LocalDateTime.parse(timeRange[1], formatter);
+    
+                if (currentDatetime.isBefore(startTime) || currentDatetime.isAfter(endTime)) {
+                    log.info("Datetime duration expired, terminating application! (datetime_duration)");
+                    System.exit(0);
+                }
+            } catch (DateTimeParseException e) {
+                // datetimeDuration이 없는 경우 조건 무시
+            }
+        }
 
         // 현재 timestamp
         Calendar c = Calendar.getInstance();
@@ -80,6 +107,7 @@ public class KafkaProducerService {
 
         log.info("Produce Message - BEGIN");
         // tcore_id 개수만큼 반복
+        int count = 0;
         for(int i = 0; i < tcoreIdList.size(); i++) {
             try {
                 Thread.sleep(detail_scheduled_cron);
@@ -96,6 +124,14 @@ public class KafkaProducerService {
                     // 원하는 topic으로 msg를 kafka producer
                     // 여기서 topic은 application.properties에서 설정 가능
                     ListenableFuture<SendResult<String, String>> listenableFuture = kafkaTemplate.send(topic, message);
+                    if (messageCount > -1 ) {
+                        count++;
+                        if (count >= messageCount) {
+                            log.info("Maximum number of messages sent has been exceeded, terminating application! (app.send-msg-count)");
+                            System.exit(0);
+                        }
+                    }
+
                     listenableFuture.addCallback(new ListenableFutureCallback<Object>() {
                         @Override
                         public void onFailure(Throwable ex) {
@@ -117,4 +153,5 @@ public class KafkaProducerService {
         }
         log.info("Produce Message - END");
     }
+
 }

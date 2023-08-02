@@ -17,6 +17,10 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 import javax.annotation.PostConstruct;
 
@@ -46,8 +50,8 @@ public class KafkaProducerService {
     @Value("${file_path}")
     private String file_path;
 
-    @Value("${execution_duration_s:-1}")
-    private int executionDuration;
+    @Value("${execution_duration:}")
+    private Optional<Integer> executionDuration;
 
     @Value("${detail_scheduled_cron}")
     private int detail_scheduled_cron;
@@ -58,20 +62,25 @@ public class KafkaProducerService {
     @Value("${app.send-msg-count:-1}")
     private int messageCount;
 
+    private int executionDurationInMilliseconds;
+
+    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+
     @PostConstruct
     public void init() {
         // 시간을 밀리세컨드로 변환합니다.
-        executionDuration = executionDuration * 1000;
-    }
+        executionDurationInMilliseconds = executionDuration.map(x -> x * 1000).orElse(-1);
 
-    @Scheduled(fixedDelayString = "${execution_duration:-1}")
-    public void shutdownApplication() {
-        if (executionDuration > 0) {
-            log.info("Shutdown delay expired, terminating application! (execution_duration_seconds: " + executionDuration / 1000 + ")");
-            System.exit(0);
+        if (executionDurationInMilliseconds > 0) {
+            scheduler.schedule(this::shutdownApplication, executionDurationInMilliseconds, TimeUnit.MILLISECONDS);
         }
     }
-    
+
+    public void shutdownApplication() {
+        log.info("Shutdown delay expired, terminating application! (execution_duration_seconds: " + executionDurationInMilliseconds / 1000 + ")");
+        System.exit(0);
+    }
+
     @Scheduled(initialDelay = 0, fixedRateString = "${scheduled_cron}") // 60000 : 60초
     public void produceMessage() {
 

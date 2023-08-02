@@ -18,6 +18,8 @@ import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 
+import javax.annotation.PostConstruct;
+
 import java.io.FileReader;
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -44,8 +46,8 @@ public class KafkaProducerService {
     @Value("${file_path}")
     private String file_path;
 
-    @Value("${execution_duration}")
-    private int execution_duration;
+    @Value("${execution_duration_s:-1}")
+    private int executionDuration;
 
     @Value("${detail_scheduled_cron}")
     private int detail_scheduled_cron;
@@ -56,19 +58,27 @@ public class KafkaProducerService {
     @Value("${app.send-msg-count:-1}")
     private int messageCount;
 
-    @Scheduled(fixedDelayString = "${execution_duration}000")
-    public void shutdownApplication() {
-        log.info("Shutdown delay expired, terminating application! (execution_duration : "+execution_duration+")");
-        System.exit(0);
+    @PostConstruct
+    public void init() {
+        // 시간을 밀리세컨드로 변환합니다.
+        executionDuration = executionDuration * 1000;
     }
 
+    @Scheduled(fixedDelayString = "${execution_duration:-1}")
+    public void shutdownApplication() {
+        if (executionDuration > 0) {
+            log.info("Shutdown delay expired, terminating application! (execution_duration_seconds: " + executionDuration / 1000 + ")");
+            System.exit(0);
+        }
+    }
+    
     @Scheduled(initialDelay = 0, fixedRateString = "${scheduled_cron}") // 60000 : 60초
     public void produceMessage() {
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
         LocalDateTime currentDatetime = LocalDateTime.now();
         
-        if (datetimeDuration != null) {
+        if (!datetimeDuration.equals("null")) {
             try {
                 String[] timeRange = datetimeDuration.split(",");
                 LocalDateTime startTime = LocalDateTime.parse(timeRange[0], formatter);
@@ -80,6 +90,7 @@ public class KafkaProducerService {
                 }
             } catch (DateTimeParseException e) {
                 // datetimeDuration이 없는 경우 조건 무시
+                log.info("wrong datetime_duration");
             }
         }
 

@@ -27,8 +27,10 @@ import javax.annotation.PostConstruct;
 import java.io.FileReader;
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
@@ -53,6 +55,9 @@ public class KafkaProducerService {
     @Value("${execution_duration:}")
     private Optional<Integer> executionDuration;
 
+    @Value("${scheduled_cron}")
+    private int scheduled_cron;
+
     @Value("${detail_scheduled_cron}")
     private int detail_scheduled_cron;
 
@@ -64,6 +69,10 @@ public class KafkaProducerService {
 
     private int executionDurationInMilliseconds;
 
+    LocalDateTime startTime = null;
+    LocalDateTime endTime = null;
+    LocalDateTime currentDatetime = null;
+
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 
     @PostConstruct
@@ -74,6 +83,11 @@ public class KafkaProducerService {
         if (executionDurationInMilliseconds > 0) {
             scheduler.schedule(this::shutdownApplication, executionDurationInMilliseconds, TimeUnit.MILLISECONDS);
         }
+
+        String[] timeRange = datetimeDuration.split(",");
+        startTime = LocalDateTime.parse(timeRange[0], DateTimeFormatter.ISO_LOCAL_DATE_TIME).minus(scheduled_cron, ChronoUnit.MILLIS);
+        endTime = LocalDateTime.parse(timeRange[1], DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+        currentDatetime = startTime; 
     }
 
     public void shutdownApplication() {
@@ -84,16 +98,16 @@ public class KafkaProducerService {
     @Scheduled(initialDelay = 0, fixedRateString = "${scheduled_cron}") // 60000 : 60초
     public void produceMessage() {
 
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
-        LocalDateTime currentDatetime = LocalDateTime.now();
+        // 현재 timestamp
+        Calendar c = Calendar.getInstance();
+        Long time = null;
         
         if (!datetimeDuration.equals("null")) {
             try {
-                String[] timeRange = datetimeDuration.split(",");
-                LocalDateTime startTime = LocalDateTime.parse(timeRange[0], formatter);
-                LocalDateTime endTime = LocalDateTime.parse(timeRange[1], formatter);
-    
-                if (currentDatetime.isBefore(startTime) || currentDatetime.isAfter(endTime)) {
+                currentDatetime = currentDatetime.plus(scheduled_cron, ChronoUnit.MILLIS); // currentDatetime 값을 누적 업데이트
+                time = currentDatetime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+                
+                if (currentDatetime.isAfter(endTime)) {
                     log.info("Datetime duration expired, terminating application! (datetime_duration : "+datetimeDuration+")");
                     System.exit(0);
                 }
@@ -101,11 +115,10 @@ public class KafkaProducerService {
                 // datetimeDuration이 없는 경우 조건 무시
                 log.info("wrong datetime_duration");
             }
+        } else {
+            time = (c.getTimeInMillis());
         }
 
-        // 현재 timestamp
-        Calendar c = Calendar.getInstance();
-        Long time = (c.getTimeInMillis());
     
         // tcore_id를 application에서 "," 기준으로 추출
         String[] tcoreIdArr = tcore_id.split(",");

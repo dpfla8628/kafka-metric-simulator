@@ -19,18 +19,18 @@ public class KafkaTemplateConfiguration {
     private final KafkaProperties kafkaProperties;
 
     @Bean
-    public KafkaTemplate<String,Object> kafkaTemplate() {
-        return new KafkaTemplate<String,Object>(producerFactory());
+    public KafkaTemplate<String, String> kafkaTemplate() {
+        return new KafkaTemplate<String, String>(producerFactory());
     }
 
     @Bean
-    public ProducerFactory<String,Object> producerFactory() {
+    public ProducerFactory<String, String> producerFactory() {
         Map<String, Object> config = new HashMap<>();
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getBootStrapServers());
         config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
 
-        return new DefaultKafkaProducerFactory<String,Object>(config);
+        return new DefaultKafkaProducerFactory<String, String>(config);
     }
 
 }

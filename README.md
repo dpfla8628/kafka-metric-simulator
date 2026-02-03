@@ -5,7 +5,7 @@
 ## 주요 동작
 - 애플리케이션 시작 시 설정 값을 검증합니다.
 - `scheduled_cron` 주기마다 전송 루프를 실행합니다.
-- `tcore_id` 목록을 순회하며 각 ID에 대해 JSON 파일 목록을 읽고, 각 JSON에 `tags.tcore_id`와 `timestamp`를 갱신해 Kafka로 전송합니다.
+- `test_id` 목록을 순회하며 각 ID에 대해 JSON 파일 목록을 읽고, 각 JSON에 `tags.test_id`와 `timestamp`를 갱신해 Kafka로 전송합니다.
 - 필요 시 실행 시간(`execution_duration`), 전송 건수(`app_send_msg_count`), 기간(`datetime_duration`) 조건을 만족하면 프로세스를 종료합니다.
 
 ## 구성 요소
@@ -26,11 +26,11 @@ bootstrap-servers: 192.168.101.241:9092
 
 topic: numeric
 
-tcore_id: 1037535,1037536,1037537,1037538,1037539,1037540,1037541,1037542,1037543,1037544
+test_id: 1037535,1037536,1037537,1037538,1037539,1037540,1037541,1037542,1037543,1037544
 
 scheduled_cron: 30000 # 30초 주기
 
-detail_scheduled_cron: 3000 # tcore_id 간 대기 (ms)
+detail_scheduled_cron: 3000 # test_id 간 대기 (ms)
 
 file_path: C:/Users/mobigen/Documents/예제메트릭
 
@@ -43,7 +43,7 @@ file_path: C:/Users/mobigen/Documents/예제메트릭
 ## 데이터 형식 기대값
 - 입력 파일은 디렉토리(`file_path`)에 있는 JSON 파일들입니다.
 - 각 JSON은 `tags` 객체를 포함하고 있다고 가정합니다.
-- 전송 직전 다음 값이 갱신됩니다: `tags.tcore_id`(현재 순회 중인 ID), `timestamp`(현재 시각, epoch millis).
+- 전송 직전 다음 값이 갱신됩니다: `tags.test_id`(현재 순회 중인 ID), `timestamp`(현재 시각, epoch millis).
 
 ## 실행
 Gradle 또는 실행 스크립트 환경에 맞게 구동합니다.

@@ -40,14 +40,14 @@ public class KafkaProducerService {
     @Value("${topic}")
     private String topic; // Kafka 토픽 이름.
 
-    @Value("${tcore_id}")
-    private String tcoreId; // 메시지에 사용될 tcore_id 목록.
+    @Value("${test_id}")
+    private String testId; // 메시지에 사용될 test_id 목록.
 
     @Value("${scheduled_cron}")
     private int scheduledCron; // 메시지를 전송할 주기.
 
     @Value("${detail_scheduled_cron}")
-    private int detailScheduledCron; // tcore_id별로 메시지 전송 시 딜레이를 주기 위한 설정.
+    private int detailScheduledCron; // test_id별로 메시지 전송 시 딜레이를 주기 위한 설정.
 
     @Value("${file_path}")
     private String filePath; // JSON 파일이 위치한 디렉토리 경로.
@@ -80,9 +80,9 @@ public class KafkaProducerService {
 
     private void logConfiguration() {
         log.info("Initializing KafkaProducerService with the following configuration: " +
-                "topic={}, tcoreId={}, filePath={}, executionDuration={}, scheduledCron={}, " +
+                "topic={}, testId={}, filePath={}, executionDuration={}, scheduledCron={}, " +
                 "detailScheduledCron={}, datetimeDuration={}, messageCount={}",
-                topic, tcoreId, filePath, executionDuration, scheduledCron,
+                topic, testId, filePath, executionDuration, scheduledCron,
                 detailScheduledCron, datetimeDuration, messageCount);
     }
 
@@ -91,8 +91,8 @@ public class KafkaProducerService {
         if (topic == null || topic.trim().isEmpty()) {
             throw new IllegalArgumentException("topic configuration must not be null or empty");
         }
-        if (tcoreId == null || tcoreId.trim().isEmpty()) {
-            throw new IllegalArgumentException("tcore_id configuration must not be null or empty");
+        if (testId == null || testId.trim().isEmpty()) {
+            throw new IllegalArgumentException("test_id configuration must not be null or empty");
         }
         if (filePath == null || filePath.trim().isEmpty()) {
             throw new IllegalArgumentException("file_path configuration must not be null or empty");
@@ -157,22 +157,22 @@ public class KafkaProducerService {
         // 종료 조건 검사 및 필요시 애플리케이션 종료
         checkAndTerminateIfNecessary(timestamp);
 
-        // tcore_id를 콤마로 분리하여 리스트에 추가.
-        List<String> tcoreIdList = parseTcoreIds(tcoreId);
+        // test_id를 콤마로 분리하여 리스트에 추가.
+        List<String> testIdList = parseTestIds(testId);
 
         // 설정된 디렉토리에서 JSON 파일을 읽음.
         List<JSONObject> jsonList = readJsonFiles(filePath);
 
         log.info("Produce Message - BEGIN");
 
-        // tcoreId 별 루프
+        // testId 별 루프
         int count = 0;
-        for (String tcoreId : tcoreIdList) {
+        for (String testId : testIdList) {
             try {
                 Thread.sleep(detailScheduledCron);
                 for (JSONObject json : jsonList) {
                     // JSON 객체 업데이트 로직을 여기에 구현
-                    JSONObject updatedJson = updateJsonAttributes(json, tcoreId, timestamp);
+                    JSONObject updatedJson = updateJsonAttributes(json, testId, timestamp);
 
                     // 업데이트된 JSON 객체를 sendKafkaMessage 메서드에 전달
                     sendKafkaMessage(topic, updatedJson);
@@ -222,8 +222,8 @@ public class KafkaProducerService {
         }
     }
 
-    private List<String> parseTcoreIds(String tcoreIds) {
-        return Arrays.asList(tcoreIds.split(","));
+    private List<String> parseTestIds(String testIds) {
+        return Arrays.asList(testIds.split(","));
     }
 
     private List<JSONObject> readJsonFiles(String filePath) {
@@ -251,11 +251,11 @@ public class KafkaProducerService {
         addCallbackToFuture(future);
     }
 
-    private JSONObject updateJsonAttributes(JSONObject json, String tcoreId, long timestamp) {
+    private JSONObject updateJsonAttributes(JSONObject json, String testId, long timestamp) {
         JSONObject updatedJson = new JSONObject(json);
-        // "tags" 객체 내 "tcore_id"와 "timestamp" 업데이트
+        // "tags" 객체 내 "test_id"와 "timestamp" 업데이트
         JSONObject tags = (JSONObject) updatedJson.getOrDefault("tags", new JSONObject());
-        tags.put("tcore_id", tcoreId);
+        tags.put("test_id", testId);
         updatedJson.put("tags", tags);
         updatedJson.put("timestamp", timestamp);
 
